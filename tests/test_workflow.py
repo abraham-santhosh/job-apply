@@ -151,3 +151,17 @@ class Workflow(unittest.TestCase):
         self.assertIsNone(hold_reason(job, email_review, {"careers.example.org"}, now))
         self.assertEqual(hold_reason(job, email_review, (), now),
                          "application-destination-unverified")
+        fresh = dict(review, posted_at="2026-12-13T09:30:00+05:30",
+                     posted_at_evidence="Original publication time on employer ATS")
+        self.assertIsNone(hold_reason(job, fresh, (), now, posted_within_hours=24))
+        for value, expected in [
+            ("2026-12-12T12:00:00Z", "outside-posting-age-window"),
+            ("2026-12-12T11:59:59Z", "outside-posting-age-window"),
+            ("2026-12-13", "original-posting-time-unverified"),
+            ("2026-12-13T13:00:00Z", "original-posting-time-unverified"),
+        ]:
+            with self.subTest(posted_at=value):
+                self.assertEqual(hold_reason(job, dict(fresh, posted_at=value), (), now,
+                                             posted_within_hours=24), expected)
+        self.assertEqual(hold_reason(job, review, (), now, posted_within_hours=24),
+                         "original-posting-time-unverified")

@@ -64,8 +64,12 @@ Job Apply defaults to shortlisting and draft preparation. A connected assistant 
 
 ## Verify live postings
 
+To search for jobs posted less than 24 hours ago, add that limit when prompting the assistant or set `"posted_within_hours": 24` in your private `preferences.json`. The original employer publication timestamp appears in the report when verified.
+
 Search results, aggregator snippets, and saved job lists are leads. Open the exact role on the employer's site or linked recruiting system. Confirm the title, location, work mode, eligibility and whether its Apply control reaches the application for that role. Hold listings that show a sign-in wall, missing form, redirect to a generic careers page, contradictory location or closed applications.
 
 Run the batch once to obtain the posting fingerprint. The matching entry in `reviewed.json` needs `url`, `title`, `location`, `mode`, `company`, `fingerprint`, `status` set to `open`, `apply_control` containing the observed label, `application_url`, `eligible`, `evidence`, and `checked_at` as a timezone-aware ISO timestamp. Record `deadline_at` in the same format when the employer publishes a deadline. Use `requisition_id` when available. The batch holds stale reviews older than 24 hours, changed postings, destination mismatches and past deadlines. An assistant or reviewer supplies the live observations. The Python command validates the resulting record.
+
+With a posting-age limit, record the employer's original publication timestamp in `posted_at` with an explicit time zone and cite where you observed it in `posted_at_evidence`. A job exactly 24 hours old falls outside a 24-hour window. A date without a time, an edit or repost timestamp, or a search crawl timestamp cannot establish the original posting time. `checked_at` measures recency of verification. `posted_at` measures the age of the listing.
 
 [MIT license](LICENSE)

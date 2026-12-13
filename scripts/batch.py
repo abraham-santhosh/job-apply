@@ -11,7 +11,7 @@ from time import perf_counter
 
 from apply import prepare, terms
 from discover import fetch, shortlist
-from verification import fingerprint, hold_reason
+from verification import fingerprint, hold_reason, original_posting_time
 
 RISK = {
     "upfront-payment": r"\b(?:pay|payment)\b.{0,40}\b(?:fee|deposit)\b",
@@ -31,6 +31,8 @@ STATUS_LABELS = {
     "live-review-stale": "Held · live review expired",
     "application-destination-unverified": "Held · destination unverified",
     "live-application-unverified": "Held · application route unverified",
+    "original-posting-time-unverified": "Held · original posting time unverified",
+    "outside-posting-age-window": "Outside posting age limit",
 }
 
 
@@ -41,8 +43,8 @@ def markdown_report(items):
         return " ".join(safe.split())
 
     lines = ["# Job application shortlist", "",
-             "| Role | Employer | Location and mode | Matching skills | Status | Listing | Apply manually |",
-             "| --- | --- | --- | --- | --- | --- | --- |"]
+             "| Role | Employer | Location and mode | Originally posted | Matching skills | Status | Listing | Apply manually |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for item in items:
         mode = f" · {item['mode']}" if item["mode"] else ""
         status = STATUS_LABELS.get(item["status"], "Held · needs verification")
@@ -52,7 +54,8 @@ def markdown_report(items):
         action = f"[{label}](<{destination}>)" if destination else "—"
         skills = ", ".join(item["matching_skills"]) or "—"
         lines.append(f"| {cell(item['title'])} | {cell(item.get('company'))} | "
-                     f"{cell((item['location'] or '') + mode)} | {cell(skills)} | "
+                     f"{cell((item['location'] or '') + mode)} | {cell(item.get('posted_at'))} | "
+                     f"{cell(skills)} | "
                      f"{status} | {posting} | {action} |")
     return "\n".join(lines) + "\n"
 
@@ -72,6 +75,9 @@ def preferences(path):
     config["limit"] = config.get("limit", 10)
     if not config["roles"] or type(config["limit"]) is not int or config["limit"] < 1:
         raise ValueError("Supply at least one role and a positive integer limit")
+    hours = config.get("posted_within_hours")
+    if hours is not None and (type(hours) is not int or not 1 <= hours <= 8760):
+        raise ValueError("posted_within_hours must be an integer from 1 to 8760")
     if set(config["modes"]) - {"remote", "hybrid", "onsite"}:
         raise ValueError("Modes are remote, hybrid and onsite")
     config["employer_hosts"] = [value.lower() for value in config["employer_hosts"]]
@@ -92,6 +98,8 @@ def batch(args):
                 or args.snapshot.resolve() != examples / "jobs.json"
                 or args.reviewed.resolve() != examples / "reviewed.json"):
             raise ValueError("--demo is limited to the bundled fictional snapshot and review")
+        if config.get("posted_within_hours") is not None:
+            raise ValueError("The fictional demo has no live posting timestamps")
     jobs = load(args.snapshot) if args.snapshot else []
     if not config["boards"] and not args.snapshot:
         raise ValueError("Configure public boards or supply a snapshot")
@@ -135,12 +143,17 @@ def batch(args):
             item["fingerprint"] = fingerprint(job)
             item["reported_mode"] = job["reported_mode"]
             hold = hold_reason(job, checked, config["employer_hosts"],
-                               demo=getattr(args, "demo", False))
+                               demo=getattr(args, "demo", False),
+                               posted_within_hours=config.get("posted_within_hours"))
             if isinstance(checked, dict) and checked.get("url") == job["url"]:
                 item["company"] = checked.get("company")
             if not flags and not hold:
                 item["application_url"] = checked["application_url"]
                 item["application_method"] = checked.get("application_method", "form")
+            if not flags and hold in {None, "outside-posting-age-window"}:
+                posted = original_posting_time(checked)
+                if posted is not None:
+                    item["posted_at"] = posted.isoformat()
             if flags:
                 item["status"] = "risk-review"
             elif hold:
@@ -164,6 +177,7 @@ def batch(args):
                     item.update(status="draft-error", reason=str(exc))
             result.append(item)
     report = dict(discovered=len(jobs), matched=len(matches), drafted=prepared,
+                  posted_within_hours=config.get("posted_within_hours"),
                   fetch_errors=failed, jobs=result, elapsed_seconds=round(perf_counter()-started, 3),
                   model_calls=0)
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

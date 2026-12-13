@@ -25,7 +25,18 @@ def fingerprint(job):
     return sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
 
 
-def hold_reason(job, review, employer_hosts, now=None, demo=False):
+def original_posting_time(review):
+    try:
+        evidence = review["posted_at_evidence"]
+        if not isinstance(evidence, str) or not evidence.strip():
+            return None
+        value = datetime.fromisoformat(review["posted_at"].replace("Z", "+00:00"))
+        return value if value.utcoffset() is not None else None
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+        return None
+
+
+def hold_reason(job, review, employer_hosts, now=None, demo=False, posted_within_hours=None):
     if job.get("status") in {"closed", "expired", "removed", "not-found"} or CLOSED.search(
             job["description"]):
         return "posting-closed-or-removed"
@@ -63,6 +74,12 @@ def hold_reason(job, review, employer_hosts, now=None, demo=False):
             return "live-review-stale"
     except (KeyError, ValueError, TypeError, AttributeError):
         return "live-review-stale"
+    if posted_within_hours is not None:
+        posted = original_posting_time(review)
+        if posted is None or posted > checked or posted > now:
+            return "original-posting-time-unverified"
+        if now - posted >= timedelta(hours=posted_within_hours):
+            return "outside-posting-age-window"
     if review.get("deadline_at"):
         try:
             deadline = datetime.fromisoformat(review["deadline_at"].replace("Z", "+00:00"))
