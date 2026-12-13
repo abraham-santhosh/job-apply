@@ -31,25 +31,25 @@ Keep your real résumé, preferences, and drafts in a private workspace. The exa
 
 ## Use with a coding agent
 
-From the root of your working project, clone Job Apply into the skill directory for your agent.
+Clone Job Apply into the folder for your agent, then open the project and start the skill.
 
-| Agent | Clone destination | Invoke | Install check |
-| --- | --- | --- | --- |
-| Claude Code | `.claude/skills/job-apply` | `/job-apply` | Skill discovered on Windows |
-| Gemini CLI | `.gemini/skills/job-apply` | Trust your project folder, run `/skills reload`, then ask it to use Job Apply | Skill discovered on Windows |
-| OpenCode | `.opencode/skills/job-apply` | Ask it to load Job Apply | Skill discovered on Windows |
-| Codex | `.agents/skills/job-apply` | `$job-apply` | [Documented install path][codex-skills] |
-| Google Antigravity | `.agents/skills/job-apply` | `/job-apply` | [Documented install path][antigravity-skills] |
+| Agent | Install folder | Start Job Apply |
+| --- | --- | --- |
+| Claude Code | `.claude/skills/job-apply` | `/job-apply` |
+| Codex | `.agents/skills/job-apply` | `$job-apply` |
+| Google Antigravity | `.agents/skills/job-apply` | `/job-apply` |
+| Gemini CLI | `.gemini/skills/job-apply` | Ask Gemini to use Job Apply |
+| OpenCode | `.opencode/skills/job-apply` | Ask OpenCode to use Job Apply |
 
-Discovery checks confirm that the agent can find the skill. Live job verification, drafting, and submission through each agent still need end-to-end testing.
-
-For example, install it for Codex or Antigravity with:
+Example for Codex and Antigravity
 
 ```bash
 git clone https://github.com/abraham-santhosh/job-apply.git .agents/skills/job-apply
 ```
 
-Other agents can use [SKILL.md](SKILL.md) directly. Install the Python dependencies below if your host can execute the local scripts.
+For Gemini CLI, sign in, trust the project folder, and run `/skills reload`.
+
+With another agent, use [SKILL.md](SKILL.md) directly.
 
 ## Developer quickstart
 
@@ -75,5 +75,3 @@ python -m pip install -r requirements.txt
 
 [chatgpt-zip]: https://github.com/abraham-santhosh/job-apply/releases/latest/download/job-apply-plugin.zip
 [claude-zip]: https://github.com/abraham-santhosh/job-apply/releases/latest/download/job-apply-skill.zip
-[codex-skills]: https://developers.openai.com/api/reference/cli
-[antigravity-skills]: https://antigravity.google/docs/migration/workflows-to-skills/
