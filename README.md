@@ -9,6 +9,7 @@ From your working project's root, run the clone command for your agent. Each com
 | Agent | Install command | How to invoke |
 | --- | --- | --- |
 | Codex | `git clone https://github.com/abraham-santhosh/job-apply.git .agents/skills/job-apply` | Use `$job-apply` |
+| Google Antigravity | `git clone https://github.com/abraham-santhosh/job-apply.git .agents/skills/job-apply` | Use `/job-apply` |
 | Claude Code | `git clone https://github.com/abraham-santhosh/job-apply.git .claude/skills/job-apply` | Use `/job-apply` |
 | Cursor | `git clone https://github.com/abraham-santhosh/job-apply.git .agents/skills/job-apply` | Select `job-apply` from the Agent chat skill menu |
 | Gemini CLI | `git clone https://github.com/abraham-santhosh/job-apply.git .gemini/skills/job-apply` | Run `/skills reload`, then ask Gemini to use `job-apply` |
@@ -30,6 +31,14 @@ python -m venv .venv
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
+
+## Use in Claude or ChatGPT
+
+- **Claude web or desktop.** Enable code execution and file creation, then go to **Customize → Skills → Upload a skill** and select the [Job Apply skill ZIP](https://github.com/abraham-santhosh/job-apply/releases/latest/download/job-apply-skill.zip). Start a chat and ask Claude to use Job Apply. [Claude skill setup](https://support.claude.com/en/articles/12512180-use-skills-in-claude)
+- **ChatGPT with the Skills tab.** Go to **Plugins → Skills → Add → Upload from your computer** and select the same ZIP. Native skill upload depends on your workspace plan and settings. [ChatGPT skill setup](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)
+- **ChatGPT or Claude without skill uploads.** Paste the [Job Apply chat prompt](CHAT-PROMPT.md) into a chat or Project and attach your résumé. Ask for local review drafts using a job URL or a pasted description. If web search or file creation is unavailable, supply the posting directly and use the résumé text and email draft in chat.
+
+For Antigravity, keep the skill folder under `.agents/skills` in your workspace. Remote sessions can load it when that folder is committed to the attached repository. [Antigravity skill setup](https://antigravity.google/docs/skills/)
 
 ## Prepare applications
 
