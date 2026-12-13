@@ -106,12 +106,12 @@ class Workflow(unittest.TestCase):
         self.assertEqual({job["status"] for job in report["jobs"]},
                          {"risk-review", "employer-and-eligibility-review", "draft"})
         manual_report = (self.cwd / "batch-report.json.md").read_text(encoding="utf-8")
-        self.assertIn("[Application page](<https://jobs.lever.co/example-labs/101>)",
+        self.assertIn("| Employer and role | Exact location listed | Why it fits | Direct application |",
                       manual_report)
-        self.assertNotIn("[Application page](<https://jobs.lever.co/example-labs/102>)",
-                         manual_report)
-        self.assertNotIn("[Application page](<https://jobs.lever.co/example-labs/103>)",
-                         manual_report)
+        self.assertIn("[Apply for this role](<https://jobs.lever.co/example-labs/101>)",
+                      manual_report)
+        self.assertNotIn("https://jobs.lever.co/example-labs/102", manual_report)
+        self.assertNotIn("https://jobs.lever.co/example-labs/103", manual_report)
         folder = next(job["folder"] for job in report["jobs"] if job["status"] == "draft")
         self.cli("begin", folder)
         subprocess.run(command, cwd=self.cwd, check=True, capture_output=True)
@@ -120,6 +120,55 @@ class Workflow(unittest.TestCase):
         listing = subprocess.check_output([sys.executable, ROOT / "scripts/tracker.py"],
                                           cwd=self.cwd, text=True)
         self.assertEqual(json.loads(listing)[0]["status"], "confirmed")
+
+    def test_rolling_program_table_has_clickable_application_link(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        self.addCleanup(sys.path.remove, str(ROOT / "scripts"))
+        from batch import markdown_report
+        item = dict(company="Example", title="Internship intake", location="Kochi",
+                    mode="onsite", url="https://careers.example.org/program",
+                    application_url="https://careers.example.org/program",
+                    application_method="email", status="manual-email", rolling=True)
+        report = markdown_report([item])
+        self.assertIn("## Rolling programs accepting applications", report)
+        self.assertIn("| Employer and track | Exact location listed | Direct application |", report)
+        self.assertIn("[Employer email instructions](<https://careers.example.org/program>)",
+                      report)
+
+    def test_shortlist_then_approved_draft_and_submission_guard(self):
+        review = json.loads((EXAMPLES / "reviewed.json").read_text())
+        review["demo:101"]["checked_at"] = datetime.now(timezone.utc).isoformat()
+        review_path = self.cwd / "reviewed.json"
+        review_path.write_text(json.dumps(review), encoding="utf-8")
+        command = [sys.executable, ROOT / "scripts/batch.py", EXAMPLES / "candidate.json",
+                   EXAMPLES / "preferences.json", "--snapshot", EXAMPLES / "jobs.json",
+                   "--reviewed", review_path]
+        subprocess.run(command, cwd=self.cwd, check=True, capture_output=True)
+        report_path = self.cwd / "batch-report.json"
+        self.assertEqual(json.loads(report_path.read_text())["drafted"], 0)
+        self.assertFalse((self.cwd / "applications").exists())
+        subprocess.run([*command, "--prepare-id", "demo:101"],
+                       cwd=self.cwd, check=True, capture_output=True)
+        report = json.loads(report_path.read_text())
+        self.assertEqual(report["drafted"], 1)
+        folder = self.cwd / next(job["folder"] for job in report["jobs"]
+                                 if job["status"] == "draft")
+        tool = [sys.executable, ROOT / "scripts/submission.py"]
+        plan = json.loads(subprocess.check_output([*tool, "plan", folder], text=True))
+        destination = plan["destination"]
+        def run(action, value):
+            return subprocess.run([*tool, action, folder, value], capture_output=True)
+        self.assertNotEqual(run("begin", destination).returncode, 0)
+        self.assertEqual(run("authorize", plan["digest"]).returncode, 0)
+        self.assertNotEqual(run("begin", "https://example.org/other-role").returncode, 0)
+        answers = folder / "answers.json"
+        answers.write_text("{}", encoding="utf-8")
+        self.assertNotEqual(run("begin", destination).returncode, 0)
+        updated_plan = json.loads(subprocess.check_output([*tool, "plan", folder], text=True))
+        self.assertEqual(run("authorize", updated_plan["digest"]).returncode, 0)
+        self.assertEqual(run("begin", destination).returncode, 0)
+        self.assertNotEqual(run("begin", destination).returncode, 0)
+        self.cli("confirm", folder, "simulated confirmation")
 
     def test_live_review_rejects_stale_changed_closed_and_unverified_postings(self):
         sys.path.insert(0, str(ROOT / "scripts"))

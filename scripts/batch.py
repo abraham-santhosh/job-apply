@@ -42,21 +42,42 @@ def markdown_report(items):
         safe = re.sub(r"([\\|`\[\]*_])", r"\\\1", safe)
         return " ".join(safe.split())
 
-    lines = ["# Job application shortlist", "",
-             "| Role | Employer | Location and mode | Originally posted | Matching skills | Status | Listing | Apply manually |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    open_rows, rolling_rows, held_rows = [], [], []
     for item in items:
+        employer_role = cell(f"{item['company']} — {item['title']}"
+                             if item.get("company") else item["title"])
         mode = f" · {item['mode']}" if item["mode"] else ""
-        status = STATUS_LABELS.get(item["status"], "Held · needs verification")
-        posting = f"[Posting](<{item['url']}>)"
+        location = cell((item["location"] or "") + mode)
         destination = item.get("application_url")
-        label = "Email instructions" if item.get("application_method") == "email" else "Application page"
-        action = f"[{label}](<{destination}>)" if destination else "—"
-        skills = ", ".join(item["matching_skills"]) or "—"
-        lines.append(f"| {cell(item['title'])} | {cell(item.get('company'))} | "
-                     f"{cell((item['location'] or '') + mode)} | {cell(item.get('posted_at'))} | "
-                     f"{cell(skills)} | "
-                     f"{status} | {posting} | {action} |")
+        if not destination:
+            status = STATUS_LABELS.get(item["status"], "Held · needs verification")
+            held_rows.append(f"- {employer_role} · {location} · {status}.")
+            continue
+        label = ("Employer email instructions" if item.get("application_method") == "email"
+                 else "Apply for this role")
+        action = f"[{label}](<{destination}>)"
+        if destination != item["url"]:
+            action += f" · [Employer posting](<{item['url']}>)"
+        if item.get("posted_at"):
+            action += f" · Posted {cell(item['posted_at'])}"
+        if item.get("rolling"):
+            rolling_rows.append(f"| {employer_role} | {location} | {action} |")
+        else:
+            skills = ", ".join(item["matching_skills"]) or "See the role requirements"
+            open_rows.append(f"| {employer_role} | {location} | {cell(skills)} | {action} |")
+
+    lines = ["# Job application shortlist", "", "## Verified open roles", ""]
+    if open_rows:
+        lines.extend(["| Employer and role | Exact location listed | Why it fits | Direct application |",
+                      "| --- | --- | --- | --- |", *open_rows])
+    else:
+        lines.append("No verified open roles matched the requested criteria.")
+    if rolling_rows:
+        lines.extend(["", "## Rolling programs accepting applications", "",
+                      "| Employer and track | Exact location listed | Direct application |",
+                      "| --- | --- | --- |", *rolling_rows])
+    if held_rows:
+        lines.extend(["", "## Held listings", "", *held_rows])
     return "\n".join(lines) + "\n"
 
 
@@ -127,6 +148,8 @@ def batch(args):
     matches.sort(key=lambda item: (-item["rank"], item["id"]))
     result = []
     prepared = 0
+    requested = set(getattr(args, "prepare_id", []))
+    demo = getattr(args, "demo", False)
     with TemporaryDirectory() as tmp:
         posting = Path(tmp) / "posting.txt"
         for job in matches:
@@ -150,6 +173,7 @@ def batch(args):
             if not flags and not hold:
                 item["application_url"] = checked["application_url"]
                 item["application_method"] = checked.get("application_method", "form")
+                item["rolling"] = checked.get("rolling") is True
             if not flags and hold in {None, "outside-posting-age-window"}:
                 posted = original_posting_time(checked)
                 if posted is not None:
@@ -158,8 +182,9 @@ def batch(args):
                 item["status"] = "risk-review"
             elif hold:
                 item["status"] = hold
-            elif item["application_method"] == "email":
-                item["status"] = "manual-email"
+            elif not demo and job["id"] not in requested:
+                item["status"] = ("manual-email" if item["application_method"] == "email"
+                                  else "ready-for-review")
             elif prepared == config["limit"]:
                 item["status"] = "batch-limit"
             else:
@@ -169,7 +194,13 @@ def batch(args):
                     with redirect_stdout(detail):
                         prepare(argparse.Namespace(profile=args.profile, posting=posting,
                                                    company=checked["company"], role=job["title"],
-                                                   id=checked.get("requisition_id") or job["id"]))
+                                                   id=checked.get("requisition_id") or job["id"],
+                                                   submission=None if demo else dict(
+                                                       method=item["application_method"],
+                                                       url=item["application_url"],
+                                                       posting_url=job["url"],
+                                                       recipient=checked.get("recipient"),
+                                                   )))
                     item["folder"] = json.loads(detail.getvalue())["folder"]
                     item["status"] = "draft"
                     prepared += 1
@@ -195,6 +226,8 @@ if __name__ == "__main__":
     parser.add_argument("--snapshot", type=Path)
     parser.add_argument("--reviewed", type=Path)
     parser.add_argument("--demo", action="store_true")
+    parser.add_argument("--prepare-id", action="append", default=[],
+                        help="Posting ID explicitly approved for drafting; repeat as needed")
     parser.add_argument("--out", type=Path, default=Path("batch-report.json"))
     args = parser.parse_args()
     try:

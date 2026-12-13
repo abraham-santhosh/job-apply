@@ -1,0 +1,45 @@
+"""Build the Claude skill and ChatGPT plugin from the same portable source."""
+import argparse
+import json
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCUMENTS = ("SKILL.md", "CHAT-PROMPT.md", "REPORT-FORMAT.md", "README.md",
+             "LICENSE", "requirements.txt")
+FIXTURES = ("backend.txt", "frontend.txt", "candidate.json", "jobs.json",
+            "preferences.json", "reviewed.json")
+SCRIPTS = ("apply.py", "autofill.mjs", "batch.py", "benchmark.py", "discover.py",
+           "submission.py", "tracker.py", "verification.py")
+
+
+def package(output, version):
+    output.mkdir(parents=True, exist_ok=True)
+    entries = (*DOCUMENTS, *(f"examples/{name}" for name in FIXTURES),
+               *(f"scripts/{name}" for name in SCRIPTS))
+    manifest = {
+        "name": "job-apply",
+        "version": version,
+        "description": "Find verified jobs, prepare approved drafts, and track authorized applications.",
+    }
+    for filename, prefix, plugin in [
+        ("job-apply-skill.zip", "job-apply/", False),
+        ("job-apply-plugin.zip", "skills/job-apply/", True),
+    ]:
+        path = output / filename
+        with ZipFile(path, "w", ZIP_DEFLATED) as archive:
+            if plugin:
+                archive.writestr("plugin.json", json.dumps(manifest, indent=2))
+                archive.writestr(".codex-plugin/plugin.json",
+                                 json.dumps(dict(manifest, skills="./skills/"), indent=2))
+            for name in entries:
+                archive.write(ROOT / name, prefix + name)
+        print(path)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--version", required=True)
+    args = parser.parse_args()
+    package(args.out, args.version)

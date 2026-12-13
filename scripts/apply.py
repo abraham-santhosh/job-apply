@@ -154,6 +154,8 @@ def prepare(args):
                    "id": args.id, "projects": [p["title"] for p in chosen["projects"]],
                    "overlap": [s for s in chosen["skills"] if terms(s) and
                                terms(s) <= terms(posting)], "evidence": evidence}
+        if getattr(args, "submission", None):
+            summary["submission"] = args.submission
         (draft / "review.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         draft.rename(folder)
     finally:

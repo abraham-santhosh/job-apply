@@ -35,7 +35,7 @@ python3 -m venv .venv
 ## Use in Claude or ChatGPT
 
 - **Claude web or desktop.** Enable code execution and file creation, then go to **Customize → Skills → Upload a skill** and select the [Job Apply skill ZIP](https://github.com/abraham-santhosh/job-apply/releases/latest/download/job-apply-skill.zip). Start a chat and ask Claude to use Job Apply. [Claude skill setup](https://support.claude.com/en/articles/12512180-use-skills-in-claude)
-- **ChatGPT with the Skills tab.** Go to **Plugins → Skills → Add → Upload from your computer** and select the same ZIP. Native skill upload depends on your workspace plan and settings. [ChatGPT skill setup](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)
+- **ChatGPT with plugin upload.** Use **Plugins → New Plugin**, or **Upload plugin** in your workspace's plugin settings, and select [job-apply-plugin.zip](https://github.com/abraham-santhosh/job-apply/releases/latest/download/job-apply-plugin.zip). Plugin upload depends on workspace access. [ChatGPT plugin setup](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)
 - **ChatGPT or Claude without skill uploads.** Paste the [Job Apply chat prompt](CHAT-PROMPT.md) into a chat or Project and attach your résumé. Ask for local review drafts using a job URL or a pasted description. If web search or file creation is unavailable, supply the posting directly and use the résumé text and email draft in chat.
 
 For Antigravity, keep the skill folder under `.agents/skills` in your workspace. Remote sessions can load it when that folder is committed to the attached repository. [Antigravity skill setup](https://antigravity.google/docs/skills/)
@@ -58,9 +58,15 @@ python scripts/batch.py examples/candidate.json examples/preferences.json --snap
 
 The demo creates one résumé and email draft, holds one posting for employer review, and flags one suspicious posting. Look in `applications/` for the draft. The Markdown report `batch-report.json.md` is ready to share in chat. It includes role, employer, location, status, posting link, and a direct application link for verified matches. The JSON report is available in `batch-report.json`.
 
-For a verified role that accepts applications by email, set `application_method` to `email` and use the exact employer careers page with the email instructions as `application_url`. Add that hostname to `employer_hosts` after verifying it. Record the observed instructions in `apply_control`. The role is marked for manual email application. The batch never sends the email.
+For a verified role that accepts applications by email, set `application_method` to `email` and use the exact employer careers page with the email instructions as `application_url`. Add that hostname to `employer_hosts` after verifying it. Record the observed instructions in `apply_control`. The role is marked for manual email application. The batch never sends the email. Set `rolling` to `true` for a verified rolling program to place it in the separate table in the [chat report](REPORT-FORMAT.md).
 
-Job Apply defaults to shortlisting and draft preparation. A connected assistant can submit only if the user separately authorizes submission through an available browser or mail connector.
+Job Apply shows a shortlist first. Select postings before generating drafts, then review the exact destination and materials before a connected assistant submits. Authenticated browser and email tools are supplied by the host, so availability varies by app and account.
+
+## Draft and submit approved applications
+
+Run the batch with the verified review records to see the shortlist. Rerun it with `--prepare-id POSTING_ID` for each selected role to create separate PDFs and emails. The bundled fictional demo prepares its one approved sample automatically.
+
+For authorized delivery the assistant runs `scripts/submission.py plan FOLDER`. The plan identifies the destination and fingerprints the résumé, email draft where applicable, and confirmed answers in `answers.json`. For email, capture the independently verified employer address in the review's `recipient` field before drafting. After you approve the exact materials, the assistant runs `submission.py authorize FOLDER DIGEST` and `submission.py begin FOLDER DESTINATION`. It then uses its signed-in browser or email tool to deliver the application and stores the observed receipt with `apply.py confirm`. Modified materials or destinations invalidate the approval. In a host without those tools, apply through the links in the shortlist.
 
 ## Verify live postings
 

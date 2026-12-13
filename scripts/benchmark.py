@@ -36,7 +36,7 @@ def run_in_directory(directory, count, jobs, prefs, review):
         with redirect_stdout(io.StringIO()):
             batch(Namespace(profile=EXAMPLES / "candidate.json", preferences="preferences.json",
                             snapshot="jobs.json", reviewed="reviewed.json",
-                            out=Path("report.json")))
+                            out=Path("report.json"), prepare_id=[job["id"] for job in jobs]))
         report = load("report.json")
         if report["drafted"] != count:
             raise RuntimeError(f"Expected {count} drafts, got {report['drafted']}")
