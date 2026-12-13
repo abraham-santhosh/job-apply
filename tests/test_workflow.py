@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 
 from pypdf import PdfReader
 
@@ -98,7 +99,7 @@ class Workflow(unittest.TestCase):
     def test_batch_review_tracking_and_rerun(self):
         command = [sys.executable, ROOT / "scripts/batch.py", EXAMPLES / "candidate.json",
                    EXAMPLES / "preferences.json", "--snapshot", EXAMPLES / "jobs.json",
-                   "--reviewed", EXAMPLES / "reviewed.json"]
+                   "--reviewed", EXAMPLES / "reviewed.json", "--demo"]
         subprocess.run(command, cwd=self.cwd, check=True, capture_output=True)
         report = json.loads((self.cwd / "batch-report.json").read_text())
         self.assertEqual(report["drafted"], 1)
@@ -112,3 +113,29 @@ class Workflow(unittest.TestCase):
         listing = subprocess.check_output([sys.executable, ROOT / "scripts/tracker.py"],
                                           cwd=self.cwd, text=True)
         self.assertEqual(json.loads(listing)[0]["status"], "confirmed")
+
+    def test_live_review_rejects_stale_changed_closed_and_unverified_postings(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        self.addCleanup(sys.path.remove, str(ROOT / "scripts"))
+        from verification import hold_reason
+        job = json.loads((EXAMPLES / "jobs.json").read_text())[0]
+        review = json.loads((EXAMPLES / "reviewed.json").read_text())[job["id"]]
+        now = datetime(2026, 12, 13, 12, tzinfo=timezone.utc)
+        review["checked_at"] = now.isoformat()
+        self.assertIsNone(hold_reason(job, review, (), now))
+        cases = [
+            (dict(job, description="This job has expired on Indeed"), review,
+             "posting-closed-or-removed"),
+            (job, dict(review, deadline_at="2026-12-12T09:00:00+00:00"),
+             "posting-closed-or-removed"),
+            (job, dict(review, checked_at="2026-12-11T09:00:00+00:00"), "live-review-stale"),
+            (job, dict(review, checked_at="2026-12-13T15:00:00+00:00"), "live-review-stale"),
+            (dict(job, location="Bengaluru"), review, "posting-details-mismatch"),
+            (dict(job, description="Updated requirements."), review, "posting-details-mismatch"),
+            (job, dict(review, apply_control=""), "live-application-unverified"),
+            (job, dict(review, application_url="https://example.org/apply"),
+             "application-destination-unverified"),
+        ]
+        for posting, checked, expected in cases:
+            with self.subTest(expected=expected, checked=checked):
+                self.assertEqual(hold_reason(posting, checked, (), now), expected)

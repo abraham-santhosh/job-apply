@@ -53,9 +53,15 @@ For one application, replace the search criteria with the job URL or paste the d
 From the cloned skill directory, run the following with your virtual environment activated, or replace `python` with the interpreter shown above.
 
 ```bash
-python scripts/batch.py examples/candidate.json examples/preferences.json --snapshot examples/jobs.json --reviewed examples/reviewed.json
+python scripts/batch.py examples/candidate.json examples/preferences.json --snapshot examples/jobs.json --reviewed examples/reviewed.json --demo
 ```
 
 The demo creates one résumé and email draft, holds one posting for employer review, and flags one suspicious posting. Look in `applications/` for the draft and `batch-report.json` for the results.
+
+## Verify live postings
+
+Search results, aggregator snippets, and saved job lists are leads. Open the exact role on the employer's site or linked recruiting system. Confirm the title, location, work mode, eligibility and whether its Apply control reaches the application for that role. Hold listings that show a sign-in wall, missing form, redirect to a generic careers page, contradictory location or closed applications.
+
+Run the batch once to obtain the posting fingerprint. The matching entry in `reviewed.json` needs `url`, `title`, `location`, `mode`, `company`, `fingerprint`, `status` set to `open`, `apply_control` containing the observed label, `application_url`, `eligible`, `evidence`, and `checked_at` as a timezone-aware ISO timestamp. Record `deadline_at` in the same format when the employer publishes a deadline. Use `requisition_id` when available. The batch holds stale reviews older than 24 hours, changed postings, destination mismatches and past deadlines. An assistant or reviewer supplies the live observations. The Python command validates the resulting record.
 
 [MIT license](LICENSE)

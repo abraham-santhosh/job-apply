@@ -1,5 +1,6 @@
 """Benchmark fictional batches in a temporary private workspace."""
 from argparse import Namespace
+from datetime import datetime, timezone
 from contextlib import redirect_stdout
 import os
 import io
@@ -8,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from batch import batch, load
+from verification import fingerprint
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -18,7 +20,9 @@ def run(count):
     jobs = [dict(template, id=f"bench:{i}",
                  url=f"https://jobs.lever.co/example-labs/{i}") for i in range(count)]
     prefs = dict(load(EXAMPLES / "preferences.json"), limit=count)
-    review = {job["id"]: dict(approved, url=job["url"]) for job in jobs}
+    now = datetime.now(timezone.utc).isoformat()
+    review = {job["id"]: dict(approved, url=job["url"], application_url=job["url"],
+                              checked_at=now, fingerprint=fingerprint(job)) for job in jobs}
     with TemporaryDirectory() as directory:
         return run_in_directory(directory, count, jobs, prefs, review)
 

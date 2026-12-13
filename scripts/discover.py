@@ -109,7 +109,8 @@ def shortlist(jobs, resume, roles, locations, mode, limit, employer_hosts=()):
             continue
         seen.add(job["url"])
         overlap = sorted(resume_terms & terms(job["title"] + " " + job["description"]))
-        results.append(dict(job, mode=workplace, score=len(overlap), overlap=overlap))
+        results.append(dict(job, reported_mode=job.get("mode"), mode=workplace,
+                            score=len(overlap), overlap=overlap))
     return sorted(results, key=lambda job: (-job["score"], job["id"]))[:limit]
 
 

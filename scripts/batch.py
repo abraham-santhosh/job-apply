@@ -11,6 +11,7 @@ from time import perf_counter
 
 from apply import prepare, terms
 from discover import fetch, shortlist
+from verification import fingerprint, hold_reason
 
 RISK = {
     "upfront-payment": r"\b(?:pay|payment)\b.{0,40}\b(?:fee|deposit)\b",
@@ -48,6 +49,12 @@ def batch(args):
     config = preferences(args.preferences)
     candidate = load(args.profile)
     verified = load(args.reviewed) if args.reviewed else {}
+    if getattr(args, "demo", False):
+        examples = Path(__file__).resolve().parents[1] / "examples"
+        if (config["boards"] or args.snapshot is None or args.reviewed is None
+                or args.snapshot.resolve() != examples / "jobs.json"
+                or args.reviewed.resolve() != examples / "reviewed.json"):
+            raise ValueError("--demo is limited to the bundled fictional snapshot and review")
     jobs = load(args.snapshot) if args.snapshot else []
     if not config["boards"] and not args.snapshot:
         raise ValueError("Configure public boards or supply a snapshot")
@@ -84,11 +91,14 @@ def batch(args):
             item = {key: job[key] for key in ("id", "title", "url", "location", "mode")}
             item["overlap"] = job["overlap"][:12]
             item["flags"] = flags
+            item["fingerprint"] = fingerprint(job)
+            item["reported_mode"] = job["reported_mode"]
+            hold = hold_reason(job, checked, config["employer_hosts"],
+                               demo=getattr(args, "demo", False))
             if flags:
                 item["status"] = "risk-review"
-            elif not (checked.get("url") == job["url"] and checked.get("company")
-                      and checked.get("eligible") is True and checked.get("evidence")):
-                item["status"] = "employer-and-eligibility-review"
+            elif hold:
+                item["status"] = hold
             elif prepared == config["limit"]:
                 item["status"] = "batch-limit"
             else:
@@ -119,6 +129,7 @@ if __name__ == "__main__":
     parser.add_argument("preferences", type=Path)
     parser.add_argument("--snapshot", type=Path)
     parser.add_argument("--reviewed", type=Path)
+    parser.add_argument("--demo", action="store_true")
     parser.add_argument("--out", type=Path, default=Path("batch-report.json"))
     args = parser.parse_args()
     try:

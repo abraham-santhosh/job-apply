@@ -3,6 +3,13 @@
     "company": "Example Labs",
     "url": "https://jobs.lever.co/example-labs/101",
     "eligible": true,
+    "status": "open",
+    "title": "Backend Intern",
+    "location": "Kochi",
+    "mode": "hybrid",
+    "application_url": "https://jobs.lever.co/example-labs/101",
+    "apply_control": "Apply for this job (fictional)",
+    "fingerprint": "21e8b8127d58884e7aca53f58e96602b41ec428e1d7c7c6b60ac336a66ffdc3e",
     "evidence": "Fictional example checked against the sample posting. This is a test fixture."
   }
 }
