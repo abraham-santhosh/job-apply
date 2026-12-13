@@ -5,6 +5,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY = "https://github.com/abraham-santhosh/job-apply"
+AUTHOR = "Job Apply contributors"
 DOCUMENTS = ("SKILL.md", "CHAT-PROMPT.md", "REPORT-FORMAT.md", "README.md",
              "LICENSE", "requirements.txt")
 FIXTURES = ("backend.txt", "frontend.txt", "candidate.json", "jobs.json",
@@ -21,17 +23,22 @@ def package(output, version):
         "name": "job-apply",
         "version": version,
         "description": "Find verified jobs, prepare approved drafts, and track authorized applications.",
+        "author": {"name": AUTHOR, "url": REPOSITORY},
+        "homepage": REPOSITORY,
+        "repository": REPOSITORY,
+        "license": "MIT",
     }
     interface = {
         "displayName": "Job Apply",
-        "shortDescription": "Find verified jobs and prepare tailored applications.",
+        "shortDescription": "Find jobs and tailor resumes",
         "longDescription": (
             "Confirm your search preferences, shortlist verified job openings with direct "
             "application links, and prepare tailored resumes for roles you approve."
         ),
-        "developerName": "Job Apply contributors",
+        "developerName": AUTHOR,
         "category": "Productivity",
         "capabilities": ["Read", "Write"],
+        "websiteURL": REPOSITORY,
     }
     for filename, prefix, plugin in [
         ("job-apply-skill.zip", "job-apply/", False),
