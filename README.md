@@ -66,19 +66,6 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-<details>
-<summary>Using the CLI with real postings</summary>
-
-Copy the fictional [profile](examples/candidate.json), [preferences](examples/preferences.json), and [review record](examples/reviewed.json) into a private workspace as starting points. Set `"posted_within_hours": 24` in preferences if you want to require a posting younger than 24 hours.
-
-Run the batch against a public employer feed or a saved posting snapshot. Use the output fingerprint to tie each review to the exact role. The verified review record requires `url`, `title`, `location`, `mode`, `company`, `fingerprint`, `status: "open"`, `apply_control`, `application_url`, `eligible`, `evidence`, and a timezone-aware `checked_at`. Record `deadline_at` when available. For a posting-age filter, record the original `posted_at` and `posted_at_evidence`. The filter holds listings with an unknown original time and excludes those at or beyond the configured limit.
-
-For an email route, set `application_method: "email"` and use the employer email-instructions page as the application URL. Add its independently verified hostname to `employer_hosts`. Set `rolling: true` for a rolling program. See the [report format](REPORT-FORMAT.md).
-
-Rerun with `--prepare-id POSTING_ID` for each selected role. After the user approves delivery, the host uses `scripts/submission.py` to bind approval to the exact destination and files, then records the receipt with `scripts/apply.py confirm`. See [SKILL.md](SKILL.md) for the approval sequence. Browser or email access comes from the host.
-
-</details>
-
 ## Contributors
 
 - [Abraham Santhosh](https://github.com/abraham-santhosh) — Project creator and maintainer.

@@ -1,5 +1,13 @@
 # Job Apply chat report
 
+## Batch review record
+
+Use the output fingerprint from the first batch run. Each `reviewed.json` entry requires `url`, `title`, `location`, `mode`, `company`, `fingerprint`, `status: "open"`, `apply_control`, `application_url`, `eligible`, `evidence`, and a timezone-aware `checked_at`. Record `deadline_at` when published. A posting-age limit in `posted_within_hours` also requires the original `posted_at` and `posted_at_evidence`.
+
+For email, set `application_method: "email"` and use the verified employer instructions page as `application_url`. Add its hostname to `employer_hosts`. Record the confirmed `recipient` when preparing an email for authorized delivery. Set `rolling: true` for a rolling program. See the fictional record in `examples/reviewed.json`.
+
+## Chat output
+
 Render these as Markdown tables directly in the chat. Replace the placeholders with verified results. Show a clickable Markdown link in the **Direct application** cell of every verified row. Use the destination you actually checked. Include the employer posting as a separate link when its address differs from the application page. Ordinary source citations can accompany the links.
 
 ## Verified open roles
