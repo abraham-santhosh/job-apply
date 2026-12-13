@@ -22,6 +22,17 @@ def package(output, version):
         "version": version,
         "description": "Find verified jobs, prepare approved drafts, and track authorized applications.",
     }
+    interface = {
+        "displayName": "Job Apply",
+        "shortDescription": "Find verified jobs and prepare tailored applications.",
+        "longDescription": (
+            "Confirm your search preferences, shortlist verified job openings with direct "
+            "application links, and prepare tailored resumes for roles you approve."
+        ),
+        "developerName": "Job Apply contributors",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+    }
     for filename, prefix, plugin in [
         ("job-apply-skill.zip", "job-apply/", False),
         ("job-apply-plugin.zip", "skills/job-apply/", True),
@@ -29,9 +40,11 @@ def package(output, version):
         path = output / filename
         with ZipFile(path, "w", ZIP_DEFLATED) as archive:
             if plugin:
-                archive.writestr("plugin.json", json.dumps(manifest, indent=2))
+                portable = dict(manifest, extensions={"com.openai": {"interface": interface}})
+                archive.writestr("plugin.json", json.dumps(portable, indent=2))
                 archive.writestr(".codex-plugin/plugin.json",
-                                 json.dumps(dict(manifest, skills="./skills/"), indent=2))
+                                 json.dumps(dict(manifest, skills="./skills/",
+                                                 interface=interface), indent=2))
             for name in entries:
                 archive.write(ROOT / name, prefix + name)
         print(path)

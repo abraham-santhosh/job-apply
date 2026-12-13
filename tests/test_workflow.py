@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from zipfile import ZipFile
 from datetime import datetime, timezone
 
 from pypdf import PdfReader
@@ -23,6 +24,21 @@ class Workflow(unittest.TestCase):
                                 cwd=self.cwd, text=True, capture_output=True)
         self.assertEqual(result.returncode == 0, success, result.stderr)
         return result.stdout
+
+    def test_chatgpt_upload_manifest_includes_interface(self):
+        subprocess.run([sys.executable, ROOT / "tools/package.py", "--out", self.cwd,
+                        "--version", "0.3.1"], check=True, capture_output=True)
+        with ZipFile(self.cwd / "job-apply-plugin.zip") as plugin:
+            legacy = json.loads(plugin.read(".codex-plugin/plugin.json"))
+            portable = json.loads(plugin.read("plugin.json"))
+            interface = legacy["interface"]
+            for key in ("displayName", "shortDescription", "longDescription",
+                        "developerName", "category"):
+                self.assertIsInstance(interface[key], str)
+                self.assertTrue(interface[key].strip())
+            self.assertEqual(interface["capabilities"], ["Read", "Write"])
+            self.assertEqual(interface, portable["extensions"]["com.openai"]["interface"])
+            self.assertIn("skills/job-apply/SKILL.md", plugin.namelist())
 
     def prepare(self, track, **kwargs):
         return self.cli("prepare", EXAMPLES / "candidate.json", EXAMPLES / (track + ".txt"),
