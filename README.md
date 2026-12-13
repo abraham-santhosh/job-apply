@@ -33,15 +33,15 @@ Keep your real résumé, preferences, and drafts in a private workspace. The exa
 
 From the root of your working project, clone Job Apply into the skill directory for your agent.
 
-| Agent | Clone destination | Invoke |
-| --- | --- | --- |
-| Codex | `.agents/skills/job-apply` | `$job-apply` |
-| Google Antigravity | `.agents/skills/job-apply` | `/job-apply` |
-| Claude Code | `.claude/skills/job-apply` | `/job-apply` |
-| Cursor | `.agents/skills/job-apply` | Select **job-apply** in Agent chat |
-| Gemini CLI | `.gemini/skills/job-apply` | Run `/skills reload`, then ask for Job Apply |
-| OpenCode | `.opencode/skills/job-apply` | Ask it to load Job Apply |
-| Copilot in VS Code | `.github/skills/job-apply` | Select `/job-apply` in Copilot Chat |
+| Agent | Clone destination | Invoke | Install check |
+| --- | --- | --- | --- |
+| Claude Code | `.claude/skills/job-apply` | `/job-apply` | Skill discovered on Windows |
+| Gemini CLI | `.gemini/skills/job-apply` | Trust your project folder, run `/skills reload`, then ask it to use Job Apply | Skill discovered on Windows |
+| OpenCode | `.opencode/skills/job-apply` | Ask it to load Job Apply | Skill discovered on Windows |
+| Codex | `.agents/skills/job-apply` | `$job-apply` | [Documented install path][codex-skills] |
+| Google Antigravity | `.agents/skills/job-apply` | `/job-apply` | [Documented install path][antigravity-skills] |
+
+Discovery checks confirm that the agent can find the skill. Live job verification, drafting, and submission through each agent still need end-to-end testing.
 
 For example, install it for Codex or Antigravity with:
 
@@ -75,3 +75,5 @@ python -m pip install -r requirements.txt
 
 [chatgpt-zip]: https://github.com/abraham-santhosh/job-apply/releases/latest/download/job-apply-plugin.zip
 [claude-zip]: https://github.com/abraham-santhosh/job-apply/releases/latest/download/job-apply-skill.zip
+[codex-skills]: https://developers.openai.com/api/reference/cli
+[antigravity-skills]: https://antigravity.google/docs/migration/workflows-to-skills/
