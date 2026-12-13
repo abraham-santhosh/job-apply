@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
 import re
+from urllib.parse import urlsplit
 
 from discover import allowed_url
 
@@ -44,6 +45,14 @@ def hold_reason(job, review, employer_hosts, now=None, demo=False):
             or review.get("fingerprint") != fingerprint(job)):
         return "posting-details-mismatch"
     if not allowed_url(review.get("application_url", ""), employer_hosts):
+        return "application-destination-unverified"
+    method = review.get("application_method", "form")
+    if method == "email":
+        # The employer's verified careers page is the manual application link.
+        host = urlsplit(review["application_url"]).hostname
+        if host not in employer_hosts:
+            return "application-destination-unverified"
+    elif method != "form":
         return "application-destination-unverified"
     now = now or datetime.now(timezone.utc)
     if demo:

@@ -56,7 +56,11 @@ From the cloned skill directory, run the following with your virtual environment
 python scripts/batch.py examples/candidate.json examples/preferences.json --snapshot examples/jobs.json --reviewed examples/reviewed.json --demo
 ```
 
-The demo creates one résumé and email draft, holds one posting for employer review, and flags one suspicious posting. Look in `applications/` for the draft and `batch-report.json` for the results.
+The demo creates one résumé and email draft, holds one posting for employer review, and flags one suspicious posting. Look in `applications/` for the draft. The Markdown report `batch-report.json.md` is ready to share in chat. It includes role, employer, location, status, posting link, and a direct application link for verified matches. The JSON report is available in `batch-report.json`.
+
+For a verified role that accepts applications by email, set `application_method` to `email` and use the exact employer careers page with the email instructions as `application_url`. Add that hostname to `employer_hosts` after verifying it. Record the observed instructions in `apply_control`. The role is marked for manual email application. The batch never sends the email.
+
+Job Apply defaults to shortlisting and draft preparation. A connected assistant can submit only if the user separately authorizes submission through an available browser or mail connector.
 
 ## Verify live postings
 

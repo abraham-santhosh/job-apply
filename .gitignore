@@ -6,6 +6,7 @@ applications/
 profile.json
 shortlist.json
 batch-report.json
+batch-report.json.md
 preferences.json
 reviewed.json
 jobs.json

@@ -105,6 +105,13 @@ class Workflow(unittest.TestCase):
         self.assertEqual(report["drafted"], 1)
         self.assertEqual({job["status"] for job in report["jobs"]},
                          {"risk-review", "employer-and-eligibility-review", "draft"})
+        manual_report = (self.cwd / "batch-report.json.md").read_text(encoding="utf-8")
+        self.assertIn("[Application page](<https://jobs.lever.co/example-labs/101>)",
+                      manual_report)
+        self.assertNotIn("[Application page](<https://jobs.lever.co/example-labs/102>)",
+                         manual_report)
+        self.assertNotIn("[Application page](<https://jobs.lever.co/example-labs/103>)",
+                         manual_report)
         folder = next(job["folder"] for job in report["jobs"] if job["status"] == "draft")
         self.cli("begin", folder)
         subprocess.run(command, cwd=self.cwd, check=True, capture_output=True)
@@ -139,3 +146,8 @@ class Workflow(unittest.TestCase):
         for posting, checked, expected in cases:
             with self.subTest(expected=expected, checked=checked):
                 self.assertEqual(hold_reason(posting, checked, (), now), expected)
+        email_review = dict(review, application_method="email",
+                            application_url="https://careers.example.org/role/101")
+        self.assertIsNone(hold_reason(job, email_review, {"careers.example.org"}, now))
+        self.assertEqual(hold_reason(job, email_review, (), now),
+                         "application-destination-unverified")

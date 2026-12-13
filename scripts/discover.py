@@ -21,7 +21,9 @@ BOARD_HOSTS = frozenset({
 
 
 def allowed_url(url, employer_hosts=()):
-    if not url.isascii() or any(c.isspace() or ord(c) < 32 for c in url) or "\\" in url:
+    if not url.isascii() or any(
+        c.isspace() or ord(c) < 32 or c in '\\<>"|' for c in url
+    ):
         return False
     try:
         target = urlsplit(url)

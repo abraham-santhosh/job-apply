@@ -19,6 +19,43 @@ RISK = {
     "off-platform-only": r"\b(?:whatsapp|telegram)\s+only\b",
 }
 
+STATUS_LABELS = {
+    "draft": "Open · draft ready",
+    "manual-email": "Open · apply by email",
+    "batch-limit": "Open · outside draft limit",
+    "draft-error": "Open · draft unavailable",
+    "posting-closed-or-removed": "Closed or removed",
+    "risk-review": "Held · possible risk",
+    "ineligible": "Eligibility requirement unmet",
+    "posting-details-mismatch": "Held · posting details changed",
+    "live-review-stale": "Held · live review expired",
+    "application-destination-unverified": "Held · destination unverified",
+    "live-application-unverified": "Held · application route unverified",
+}
+
+
+def markdown_report(items):
+    def cell(value):
+        safe = str(value or "Unconfirmed").replace("<", "&lt;").replace(">", "&gt;")
+        safe = re.sub(r"([\\|`\[\]*_])", r"\\\1", safe)
+        return " ".join(safe.split())
+
+    lines = ["# Job application shortlist", "",
+             "| Role | Employer | Location and mode | Matching skills | Status | Listing | Apply manually |",
+             "| --- | --- | --- | --- | --- | --- | --- |"]
+    for item in items:
+        mode = f" · {item['mode']}" if item["mode"] else ""
+        status = STATUS_LABELS.get(item["status"], "Held · needs verification")
+        posting = f"[Posting](<{item['url']}>)"
+        destination = item.get("application_url")
+        label = "Email instructions" if item.get("application_method") == "email" else "Application page"
+        action = f"[{label}](<{destination}>)" if destination else "—"
+        skills = ", ".join(item["matching_skills"]) or "—"
+        lines.append(f"| {cell(item['title'])} | {cell(item.get('company'))} | "
+                     f"{cell((item['location'] or '') + mode)} | {cell(skills)} | "
+                     f"{status} | {posting} | {action} |")
+    return "\n".join(lines) + "\n"
+
 
 def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
@@ -90,15 +127,26 @@ def batch(args):
                      if re.search(pattern, job["description"], re.I | re.S)]
             item = {key: job[key] for key in ("id", "title", "url", "location", "mode")}
             item["overlap"] = job["overlap"][:12]
+            overlap = set(job["overlap"])
+            item["matching_skills"] = [skill for skill, tokens in
+                                       zip(candidate["skills"], skill_sets)
+                                       if tokens and tokens <= overlap][:6]
             item["flags"] = flags
             item["fingerprint"] = fingerprint(job)
             item["reported_mode"] = job["reported_mode"]
             hold = hold_reason(job, checked, config["employer_hosts"],
                                demo=getattr(args, "demo", False))
+            if isinstance(checked, dict) and checked.get("url") == job["url"]:
+                item["company"] = checked.get("company")
+            if not flags and not hold:
+                item["application_url"] = checked["application_url"]
+                item["application_method"] = checked.get("application_method", "form")
             if flags:
                 item["status"] = "risk-review"
             elif hold:
                 item["status"] = hold
+            elif item["application_method"] == "email":
+                item["status"] = "manual-email"
             elif prepared == config["limit"]:
                 item["status"] = "batch-limit"
             else:
@@ -119,7 +167,10 @@ def batch(args):
                   fetch_errors=failed, jobs=result, elapsed_seconds=round(perf_counter()-started, 3),
                   model_calls=0)
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps(dict(report=str(args.out), discovered=len(jobs), matched=len(matches),
+    markdown = args.out.with_name(args.out.name + ".md")
+    markdown.write_text(markdown_report(result), encoding="utf-8")
+    print(json.dumps(dict(report=str(args.out), manual_report=str(markdown),
+                          discovered=len(jobs), matched=len(matches),
                           drafted=prepared, fetch_errors=len(failed), model_calls=0)))
 
 
