@@ -78,4 +78,9 @@ Run the batch once to obtain the posting fingerprint. The matching entry in `rev
 
 With a posting-age limit, record the employer's original publication timestamp in `posted_at` with an explicit time zone and cite where you observed it in `posted_at_evidence`. A job exactly 24 hours old falls outside a 24-hour window. A date without a time, an edit or repost timestamp, or a search crawl timestamp cannot establish the original posting time. `checked_at` measures recency of verification. `posted_at` measures the age of the listing.
 
+## Contributors
+
+- [Abraham Santhosh](https://github.com/abraham-santhosh) — Project creator and maintainer.
+- ChatGPT (OpenAI) — AI-assisted development, testing, and documentation.
+
 [MIT license](LICENSE)

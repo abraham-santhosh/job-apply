@@ -10,9 +10,8 @@ AUTHOR = "Job Apply contributors"
 LOGO = "assets/job-apply-logo.png"
 DOCUMENTS = ("SKILL.md", "CHAT-PROMPT.md", "REPORT-FORMAT.md", "README.md",
              "LICENSE", "requirements.txt")
-FIXTURES = ("backend.txt", "frontend.txt", "candidate.json", "jobs.json",
-            "preferences.json", "reviewed.json")
-SCRIPTS = ("apply.py", "autofill.mjs", "batch.py", "benchmark.py", "discover.py",
+FIXTURES = ("candidate.json", "jobs.json", "preferences.json", "reviewed.json")
+SCRIPTS = ("apply.py", "autofill.mjs", "batch.py", "discover.py",
            "submission.py", "tracker.py", "verification.py")
 
 
