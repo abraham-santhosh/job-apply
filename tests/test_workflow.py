@@ -1,0 +1,114 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from pypdf import PdfReader
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = ROOT / "examples"
+
+
+class Workflow(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.cwd = Path(temp.name)
+
+    def cli(self, *args, success=True):
+        result = subprocess.run([sys.executable, ROOT / "scripts/apply.py", *args],
+                                cwd=self.cwd, text=True, capture_output=True)
+        self.assertEqual(result.returncode == 0, success, result.stderr)
+        return result.stdout
+
+    def prepare(self, track, **kwargs):
+        return self.cli("prepare", EXAMPLES / "candidate.json", EXAMPLES / (track + ".txt"),
+                        "--company", "Example", "--role", track, "--id", track, **kwargs)
+
+    def test_tailoring(self):
+        for track, first in [("frontend", "Campus Calendar"), ("backend", "Stock Check")]:
+            summary = json.loads(self.prepare(track))
+            self.assertEqual(summary["projects"][0], first)
+            folder = self.cwd / summary["folder"]
+            resume = PdfReader(folder / "resume.pdf")
+            self.assertEqual(len(resume.pages), 1)
+            text = resume.pages[0].extract_text()
+            self.assertIn(first, text)
+            self.assertNotIn("Docker", text)
+            self.assertIn(summary["evidence"].lower(), (folder / "email.txt").read_text().lower())
+
+    def test_retry_guard(self):
+        folder = json.loads(self.prepare("frontend"))["folder"]
+        self.prepare("frontend", success=False)
+        self.cli("confirm", folder, "mock", success=False)
+        self.cli("begin", folder)
+        self.cli("begin", folder, success=False)
+        self.cli("confirm", folder, "mock")
+        self.cli("confirm", folder, "other", success=False)
+        self.cli("begin", folder, success=False)
+
+    def test_discover_from_uploaded_pdf(self):
+        prepared = json.loads(self.prepare("backend"))["folder"]
+        fixture = [
+            ("good", "Backend Intern", "Cochin", "hybrid", "Python and PostgreSQL"),
+            ("weak", "Backend Intern", "Kochi", "onsite", "Sales"),
+            ("wrong-city", "Backend Intern", "Bengaluru", "hybrid", "Python"),
+            ("wrong-mode", "Backend Intern", "Kochi", "remote", "Python"),
+            ("wrong-role", "Frontend Intern", "Kochi", "hybrid", "Python"),
+            ("unknown", "Backend Intern", "Kochi", "", "Python"),
+            ("fake-suffix", "Backend Intern", "Kochi", "hybrid", "Python"),
+            ("fake-userinfo", "Backend Intern", "Kochi", "hybrid", "Python"),
+            ("fake-unlisted", "Backend Intern", "Kochi", "hybrid", "Python"),
+            ("fake-redirect", "Backend Intern", "Kochi", "hybrid", "Python"),
+        ]
+        urls = {
+            "good": "https://www.linkedin.com/jobs/view/100000001/",
+            "weak": "https://in.indeed.com/viewjob?jk=sample",
+            "fake-suffix": "https://www.linkedin.com.example.org/jobs/view/2",
+            "fake-userinfo": "https://www.linkedin.com@example.org/jobs/view/2",
+            "fake-unlisted": "https://jobs.example.org/apply/2",
+            "fake-redirect": "https://www.linkedin.com/redir/redirect?url=https://example.org",
+        }
+        (self.cwd / "jobs.json").write_text(json.dumps([
+            dict(id=key, title=title, location=location, mode=mode,
+                 description=description, url=urls.get(key, f"https://jobs.lever.co/demo/{key}"))
+            for key, title, location, mode, description in fixture
+        ]))
+        result = subprocess.run([
+            sys.executable, ROOT / "scripts/discover.py", Path(prepared) / "resume.pdf",
+            "--snapshot", "jobs.json", "--role", "backend intern", "--location", "Kochi",
+            "--location", "Cochin", "--mode", "hybrid", "--mode", "onsite",
+        ], cwd=self.cwd, capture_output=True, text=True, check=True)
+        matches = json.loads(result.stdout)["matches"]
+        self.assertEqual([job["id"] for job in matches], ["good", "weak"])
+        self.assertNotIn("asha@example.org", result.stdout)
+
+    def test_trusted_employer_must_match_exactly(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        self.addCleanup(sys.path.remove, str(ROOT / "scripts"))
+        from discover import allowed_url
+        hosts = {"careers.example.org"}
+        self.assertTrue(allowed_url("https://careers.example.org/role/2", hosts))
+        self.assertFalse(allowed_url("https://careers.example.org.evil.example/role/2", hosts))
+        self.assertFalse(allowed_url("http://careers.example.org/role/2", hosts))
+        self.assertFalse(allowed_url("https://careers.example.org:8443/role/2", hosts))
+
+    def test_batch_review_tracking_and_rerun(self):
+        command = [sys.executable, ROOT / "scripts/batch.py", EXAMPLES / "candidate.json",
+                   EXAMPLES / "preferences.json", "--snapshot", EXAMPLES / "jobs.json",
+                   "--reviewed", EXAMPLES / "reviewed.json"]
+        subprocess.run(command, cwd=self.cwd, check=True, capture_output=True)
+        report = json.loads((self.cwd / "batch-report.json").read_text())
+        self.assertEqual(report["drafted"], 1)
+        self.assertEqual({job["status"] for job in report["jobs"]},
+                         {"risk-review", "employer-and-eligibility-review", "draft"})
+        folder = next(job["folder"] for job in report["jobs"] if job["status"] == "draft")
+        self.cli("begin", folder)
+        subprocess.run(command, cwd=self.cwd, check=True, capture_output=True)
+        self.assertEqual(json.loads((self.cwd / "batch-report.json").read_text())["drafted"], 0)
+        self.cli("confirm", folder, "test receipt")
+        listing = subprocess.check_output([sys.executable, ROOT / "scripts/tracker.py"],
+                                          cwd=self.cwd, text=True)
+        self.assertEqual(json.loads(listing)[0]["status"], "confirmed")

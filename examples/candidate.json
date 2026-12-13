@@ -1,0 +1,56 @@
+{
+  "name": "Asha Example",
+  "email": "asha@example.org",
+  "phone": "+1 202 555 0142",
+  "links": [
+    "github.com/example"
+  ],
+  "education": "B.Tech in Computer Science, Example College | Expected 2027",
+  "skills": [
+    "Python",
+    "SQL",
+    "PostgreSQL",
+    "Git",
+    "JavaScript",
+    "React",
+    "CSS",
+    "C#"
+  ],
+  "experience": [
+    {
+      "title": "Software Engineering Intern, Example Labs",
+      "dates": "June 2026",
+      "bullets": [
+        "Tested REST API responses and documented errors for the backend team.",
+        "Built a React dashboard to display weekly support requests.",
+        "Wrote SQL queries to reconcile PostgreSQL records."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Queue Monitor",
+      "bullets": [
+        "Built a Python command-line tool that flags overdue support tickets.",
+        "Added regression tests for malformed ticket exports."
+      ]
+    },
+    {
+      "title": "Campus Calendar",
+      "bullets": [
+        "Created a React calendar with JavaScript filters for course events.",
+        "Used CSS to adapt the calendar to mobile screens."
+      ]
+    },
+    {
+      "title": "Stock Check",
+      "bullets": [
+        "Compared supplier reports with PostgreSQL inventory data using SQL.",
+        "Used Git to review changes with two teammates."
+      ]
+    }
+  ],
+  "achievements": [
+    "Won the Example College programming contest in 2025."
+  ]
+}

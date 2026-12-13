@@ -1,0 +1,8 @@
+{
+  "demo:101": {
+    "company": "Example Labs",
+    "url": "https://jobs.lever.co/example-labs/101",
+    "eligible": true,
+    "evidence": "Fictional example checked against the sample posting. This is a test fixture."
+  }
+}

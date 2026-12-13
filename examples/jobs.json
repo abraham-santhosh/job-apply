@@ -1,0 +1,26 @@
+[
+  {
+    "id": "demo:101",
+    "title": "Backend Intern",
+    "location": "Kochi",
+    "mode": "hybrid",
+    "description": "Build Python software with PostgreSQL and Git. Students graduating in 2027 may apply.",
+    "url": "https://jobs.lever.co/example-labs/101"
+  },
+  {
+    "id": "demo:102",
+    "title": "Backend Intern",
+    "location": "Kochi",
+    "mode": "hybrid",
+    "description": "Send your OTP and pay a registration fee to apply.",
+    "url": "https://jobs.lever.co/example-labs/102"
+  },
+  {
+    "id": "demo:103",
+    "title": "Backend Intern",
+    "location": "Kochi",
+    "mode": "hybrid",
+    "description": "Build Python software.",
+    "url": "https://jobs.lever.co/example-labs/103"
+  }
+]

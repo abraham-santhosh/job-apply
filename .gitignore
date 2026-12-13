@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+private/
+applications/
+profile.json
+shortlist.json
+batch-report.json
+preferences.json
+reviewed.json
+jobs.json
+!examples/preferences.json
+!examples/reviewed.json
+!examples/jobs.json
+*.sqlite3
+*.pdf
+.env

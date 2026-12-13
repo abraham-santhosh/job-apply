@@ -1,0 +1,1 @@
+Example Labs seeks a Backend Intern. Build Python tools, test REST API responses and maintain PostgreSQL records. SQL and Git required. Docker preferred. Students graduating in 2027 may apply.
