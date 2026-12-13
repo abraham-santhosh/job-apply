@@ -6,7 +6,7 @@
 
 Find relevant openings, check where and how to apply, and prepare a résumé for each role you choose.
 
-[ChatGPT plugin][chatgpt-zip] · [Claude skill][claude-zip] · [Coding agents](#use-with-a-coding-agent) · [Developer demo](#developer-quickstart)
+[ChatGPT plugin][chatgpt-zip] · [Claude skill][claude-zip] · [Coding agents](#use-with-a-coding-agent) · [Developer setup](#developer-quickstart)
 
 ## Get started
 
@@ -64,21 +64,6 @@ source .venv/bin/activate
 # Windows PowerShell instead
 # .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-```
-
-**Run the fictional demo.** The local pipeline uses zero model calls.
-
-```bash
-python scripts/batch.py examples/candidate.json examples/preferences.json --snapshot examples/jobs.json --reviewed examples/reviewed.json --demo
-```
-
-The demo prepares one résumé and email draft in `applications/`, holds one unverified posting, and flags one suspicious posting. Open `batch-report.json.md` for the shortlist and `batch-report.json` for structured output.
-
-**Run the tests.** The second command requires Node.js.
-
-```bash
-python -m unittest discover -s tests -v
-node --test tests/autofill.test.mjs
 ```
 
 <details>
