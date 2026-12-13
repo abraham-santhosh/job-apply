@@ -7,6 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "https://github.com/abraham-santhosh/job-apply"
 AUTHOR = "Job Apply contributors"
+LOGO = "assets/job-apply-logo.png"
 DOCUMENTS = ("SKILL.md", "CHAT-PROMPT.md", "REPORT-FORMAT.md", "README.md",
              "LICENSE", "requirements.txt")
 FIXTURES = ("backend.txt", "frontend.txt", "candidate.json", "jobs.json",
@@ -39,6 +40,7 @@ def package(output, version):
         "category": "Productivity",
         "capabilities": ["Read", "Write"],
         "websiteURL": REPOSITORY,
+        "logo": f"./{LOGO}",
     }
     for filename, prefix, plugin in [
         ("job-apply-skill.zip", "job-apply/", False),
@@ -52,6 +54,7 @@ def package(output, version):
                 archive.writestr(".codex-plugin/plugin.json",
                                  json.dumps(dict(manifest, skills="./skills/",
                                                  interface=interface), indent=2))
+                archive.write(ROOT / LOGO, LOGO)
             for name in entries:
                 archive.write(ROOT / name, prefix + name)
         print(path)

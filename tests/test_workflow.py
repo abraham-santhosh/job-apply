@@ -27,7 +27,7 @@ class Workflow(unittest.TestCase):
 
     def test_chatgpt_upload_manifest_includes_interface(self):
         subprocess.run([sys.executable, ROOT / "tools/package.py", "--out", self.cwd,
-                        "--version", "0.3.2"], check=True, capture_output=True)
+                        "--version", "0.3.3"], check=True, capture_output=True)
         with ZipFile(self.cwd / "job-apply-plugin.zip") as plugin:
             legacy = json.loads(plugin.read(".codex-plugin/plugin.json"))
             portable = json.loads(plugin.read("plugin.json"))
@@ -42,6 +42,9 @@ class Workflow(unittest.TestCase):
             self.assertLessEqual(len(interface["shortDescription"]), 30)
             self.assertEqual(interface["capabilities"], ["Read", "Write"])
             self.assertEqual(interface, portable["extensions"]["com.openai"]["interface"])
+            self.assertEqual(interface["logo"], "./assets/job-apply-logo.png")
+            self.assertEqual(plugin.read(interface["logo"][2:]),
+                             (ROOT / "assets/job-apply-logo.png").read_bytes())
             self.assertIn("skills/job-apply/SKILL.md", plugin.namelist())
 
     def prepare(self, track, **kwargs):
