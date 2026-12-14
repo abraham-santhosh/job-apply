@@ -66,10 +66,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-## Contributors
 
-- [Abraham Santhosh](https://github.com/abraham-santhosh) — Project creator and maintainer.
-- ChatGPT (OpenAI) — AI-assisted development, testing, and documentation.
 
 [MIT license](LICENSE)
 
